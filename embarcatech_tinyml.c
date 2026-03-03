@@ -9,7 +9,7 @@
 #define IMG_HEIGHT 14
 #define IMG_SIZE   (IMG_WIDTH * IMG_HEIGHT)
 
- 
+ #define BLUE_LED_PIN 12
 
 static void draw_string(ssd1306_t *ssd, const char *str, uint8_t x, uint8_t y) {
     ssd1306_fill(ssd, false); // Clear the display
@@ -42,6 +42,11 @@ int main()
     stdio_init_all();
     sleep_ms(1000);
 
+    //Configuração do LED azul
+    gpio_init(BLUE_LED_PIN);
+    gpio_set_dir(BLUE_LED_PIN, GPIO_OUT);
+    gpio_put(BLUE_LED_PIN, 0); // Acende o LED azul para indicar funcionamento
+
     // ------------ Inicialização do I2C para o display -------------
     ssd1306_t ssd;
 
@@ -54,6 +59,8 @@ int main()
     ssd1306_init(&ssd, DISPLAY_WIDTH, DISPLAY_HEIGHT, false, DISPLAY_ADDRESS, I2C_PORT_SSD1306);
     ssd1306_config(&ssd);
     ssd1306_send_data(&ssd);
+
+
 
 
     // ------------- Inicialização do TFLM -------------
@@ -108,6 +115,8 @@ int main()
 
         ssd1306_send_data(&ssd);
 
+        gpio_put(BLUE_LED_PIN, 1); // Acende o LED azul indicando espera por imagem
+
         if(stdio_usb_connected()){
             
             // ------------- Ler imagem via USB -------------
@@ -115,6 +124,12 @@ int main()
             for (size_t i = 0; i < IMG_SIZE; i++)
             {
                 int c = getchar();
+                
+                if(i == 0){
+                    // Indicador visual de recepção via USB
+                    gpio_put(BLUE_LED_PIN, 0); 
+                }
+                
                 if (c == EOF) {
                     draw_string(&ssd, "Erro na leitura USB", 10, 40);
                     sleep_ms(3000);
